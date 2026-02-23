@@ -1,0 +1,74 @@
+-----------NAT ROUTER (Router0) -----------
+ -----------Basic Interface Setup-----------
+
+enable
+configure terminal
+
+interface g0/0
+ip address 200.100.50.1 255.255.255.0
+ip nat outside
+no shutdown
+exit
+
+interface g0/1
+ip address 192.168.20.1 255.255.255.0
+ip nat inside
+no shutdown
+exit
+-----------Access List -----
+access-list 1 permit 192.168.20.0 0.0.0.255
+----------- NAT Pool -------
+ip nat pool MYPOOL 200.100.50.10 200.100.50.20 netmask 255.255.255.0
+----------- Bind ACL to NAT Pool --------
+ip nat inside source list 1 pool MYPOOL
+----------- OSPF ---------
+router ospf 45
+network 192.168.20.0 0.0.0.255 area 0
+network 200.100.50.0 0.0.0.255 area 0
+exit
+
+----------- OUTSIDE ROUTER (Router1) ---------
+----------- Interface Setup -------------
+enable
+configure terminal
+
+interface g0/0
+ip address 200.100.50.2 255.255.255.0
+no shutdown
+exit
+
+interface g0/1
+ip address 8.8.8.1 255.255.255.0
+no shutdown
+exit
+----------- OSPF -----------
+router ospf 45
+network 200.100.50.0 0.0.0.255 area 0
+network 8.8.8.0 0.0.0.255 area 0
+exit
+----------- PC Configuration (Inside LAN) -------------
+
+----------- Go to Desktop → IP Configuration: --------------
+
+IP Address: 192.168.20.10
+Subnet Mask: 255.255.255.0
+Default Gateway: 192.168.20.1
+
+If second PC:
+
+IP Address: 192.168.20.11
+Subnet Mask: 255.255.255.0
+Default Gateway: 192.168.20.1
+----------- Server Configuration
+IP Address: 8.8.8.2
+Subnet Mask: 255.255.255.0
+Default Gateway: 8.8.8.1
+----------- Verification Commands -----------
+-----------Check Interfaces -------
+show ip interface brief
+-----------Check OSPF Neighbor ------------
+show ip ospf neighbor 
+-----------Check Routing Table -----------
+show ip route
+----------- Check NAT Table -----------
+show ip nat translations
